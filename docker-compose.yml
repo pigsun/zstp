@@ -1,0 +1,59 @@
+services:
+
+  # Neo4j 图数据库
+  neo4j:
+    image: neo4j:5.15
+    container_name: kg_neo4j
+    restart: unless-stopped
+    ports:
+      - "7474:7474"   # Neo4j Browser 管理界面
+      - "7687:7687"   # Bolt 协议（应用连接端口）
+    environment:
+      - NEO4J_AUTH=neo4j/12345Liu!!
+      - NEO4J_PLUGINS=["apoc"]
+      - NEO4J_dbms_memory_pagecache_size=512M
+      - NEO4J_dbms_memory_heap_max__size=512M
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    healthcheck:
+      test: ["CMD", "cypher-shell", "-u", "neo4j", "-p", "12345Liu!!", "RETURN 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # Flask 应用
+  flask-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kg_flask
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - NEO4J_URI=bolt://neo4j:7687
+      - NEO4J_USER=neo4j
+      - NEO4J_PASSWORD=12345Liu!!
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
+      - DEEPSEEK_MODEL=deepseek-chat
+      - FLASK_ENV=production
+      - FLASK_DEBUG=0
+    volumes:
+      - ./data:/app/data
+      - ./output:/app/output
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/statistics"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  neo4j_data:
+  neo4j_logs:
+

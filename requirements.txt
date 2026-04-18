@@ -1,0 +1,37 @@
+# 文档解析
+PyPDF2==3.0.1
+pdfplumber==0.10.3
+python-docx==1.1.0
+python-pptx==0.6.23
+
+# NLP处理
+jieba==0.42.1
+paddlepaddle==2.6.0
+paddlenlp==2.7.2
+LAC==2.1.2
+
+# 知识图谱
+neo4j==5.15.0
+py2neo==2021.2.3
+
+# Web框架
+flask==3.0.0
+flask-cors==4.0.0
+
+# 数据处理
+pandas==2.1.4
+numpy==1.26.2
+openpyxl==3.1.2
+
+# 可视化
+pyecharts==2.0.4
+matplotlib==3.8.2
+
+# 工具库
+tqdm==4.66.1
+requests==2.31.0
+python-dotenv==1.0.0
+
+# AI 集成（使用 requests 直接调用 DeepSeek HTTP API，无需 openai 包）
+# requests 已在工具库中声明
+

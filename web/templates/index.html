@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>河北省农业政策智能分析工作台</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <style>
+        :root {
+            --bg: #08111f;
+            --bg-soft: #0f1b2d;
+            --panel: rgba(13, 25, 43, 0.92);
+            --panel-2: rgba(17, 31, 52, 0.88);
+            --line: rgba(122, 162, 255, 0.18);
+            --text: #ecf4ff;
+            --muted: #91a4c3;
+            --accent: #58d6b3;
+            --accent-2: #6aa6ff;
+            --accent-3: #ffd76c;
+            --danger: #ff8e8e;
+            --shadow: 0 24px 60px rgba(2, 10, 22, 0.45);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(88, 214, 179, 0.14), transparent 28%),
+                radial-gradient(circle at top right, rgba(106, 166, 255, 0.16), transparent 30%),
+                linear-gradient(140deg, #06101c 0%, #08111f 44%, #0d1730 100%);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        .shell {
+            max-width: 1720px;
+            margin: 0 auto;
+            padding: 24px 24px 32px;
+        }
+
+        .hero {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .hero h1 {
+            font-size: 2.35rem;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .hero p {
+            color: var(--muted);
+            line-height: 1.7;
+            max-width: 760px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            border-radius: 999px;
+            background: rgba(88, 214, 179, 0.12);
+            border: 1px solid rgba(88, 214, 179, 0.24);
+            color: #c8fff1;
+            font-size: 0.92rem;
+        }
+
+        .overview {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .metric {
+            background: linear-gradient(180deg, rgba(14, 28, 48, 0.98), rgba(10, 19, 33, 0.95));
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            box-shadow: var(--shadow);
+            padding: 18px 20px;
+        }
+
+        .metric .label {
+            color: var(--muted);
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+
+        .metric .value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent-2);
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(300px, 340px) minmax(720px, 1.85fr) minmax(340px, 420px);
+            gap: 20px;
+            align-items: start;
+        }
+
+        .layout > aside:first-child {
+            position: sticky;
+            top: 22px;
+        }
+
+        .layout > aside:last-child {
+            position: sticky;
+            top: 22px;
+            max-height: calc(100vh - 44px);
+            overflow: auto;
+            padding-right: 4px;
+        }
+
+        .layout > aside:last-child::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .layout > aside:last-child::-webkit-scrollbar-thumb {
+            background: rgba(122, 162, 255, 0.22);
+            border-radius: 999px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .panel-head {
+            padding: 18px 20px 14px;
+            border-bottom: 1px solid rgba(122, 162, 255, 0.12);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .panel-head h2 {
+            font-size: 1.05rem;
+            letter-spacing: 0.5px;
+        }
+
+        .panel-body {
+            padding: 18px 20px 20px;
+        }
+
+        .control-group { margin-bottom: 16px; }
+
+        .control-group label {
+            display: block;
+            color: var(--muted);
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+        }
+
+        .control-group input,
+        .control-group select,
+        .control-group textarea {
+            width: 100%;
+            background: rgba(255,255,255,0.03);
+            color: var(--text);
+            border: 1px solid rgba(122, 162, 255, 0.16);
+            border-radius: 14px;
+            padding: 12px 14px;
+            font-size: 0.96rem;
+            outline: none;
+        }
+
+        .control-group textarea {
+            min-height: 140px;
+            resize: vertical;
+            line-height: 1.7;
+        }
+
+        .control-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .btn {
+            border: none;
+            cursor: pointer;
+            border-radius: 14px;
+            padding: 12px 16px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            transition: transform .2s ease, box-shadow .2s ease, opacity .2s ease;
+        }
+
+        .btn:hover { transform: translateY(-1px); }
+        .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), #2cc6ef);
+            color: #051a16;
+            box-shadow: 0 12px 30px rgba(88, 214, 179, 0.24);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.06);
+            color: var(--text);
+            border: 1px solid rgba(122, 162, 255, 0.16);
+        }
+
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .chip {
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.05);
+            color: #d5e6ff;
+            border: 1px solid rgba(122, 162, 255, 0.16);
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        .workspace-stack {
+            display: grid;
+            gap: 18px;
+            min-width: 0;
+        }
+
+        .workspace-stack > .panel:first-child .answer-board {
+            min-height: 560px;
+        }
+
+        .summary-strip {
+            background: linear-gradient(120deg, rgba(88, 214, 179, 0.11), rgba(106, 166, 255, 0.12));
+            border: 1px solid rgba(88, 214, 179, 0.16);
+            border-radius: 18px;
+            padding: 18px 20px;
+            line-height: 1.9;
+            color: #d9fdf4;
+            font-size: 1.02rem;
+        }
+
+        .status-line {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .mini-tag {
+            font-size: 0.82rem;
+            color: var(--muted);
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(122, 162, 255, 0.12);
+        }
+
+        .answer-board {
+            background: var(--panel-2);
+            border: 1px solid rgba(122, 162, 255, 0.14);
+            border-radius: 20px;
+            padding: 22px;
+        }
+
+        .answer-markdown {
+            line-height: 1.9;
+            color: #f4f7ff;
+            max-width: 88ch;
+        }
+
+        .answer-markdown h2,
+        .answer-markdown h3 {
+            color: #8fdfff;
+            margin: 16px 0 10px;
+        }
+
+        .answer-markdown ul,
+        .answer-markdown ol {
+            padding-left: 20px;
+            margin: 12px 0;
+        }
+
+        .evidence-list {
+            display: grid;
+            gap: 14px;
+        }
+
+        .evidence-card {
+            background: rgba(255,255,255,0.035);
+            border: 1px solid rgba(122, 162, 255, 0.14);
+            border-radius: 18px;
+            padding: 16px;
+        }
+
+        .layout > aside:last-child .panel-body {
+            padding: 16px 18px 18px;
+        }
+
+        .evidence-card h4 {
+            font-size: 1rem;
+            margin-bottom: 8px;
+            line-height: 1.6;
+        }
+
+        .meta-line {
+            color: var(--muted);
+            font-size: 0.84rem;
+            margin-bottom: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .reason-list, .snippet-list, .source-list, .followup-list {
+            display: grid;
+            gap: 8px;
+        }
+
+        .reason-item,
+        .source-item,
+        .followup-item,
+        .snippet-item {
+            background: rgba(255,255,255,0.035);
+            border-radius: 12px;
+            border: 1px solid rgba(122, 162, 255, 0.12);
+            padding: 10px 12px;
+            line-height: 1.7;
+            color: #dbe8fb;
+        }
+
+        .quote {
+            color: #f7fbff;
+            font-size: 0.92rem;
+        }
+
+        .quote-reason {
+            margin-top: 6px;
+            color: var(--muted);
+            font-size: 0.82rem;
+        }
+
+        .chart {
+            width: 100%;
+            height: 300px;
+            background: rgba(255,255,255,0.02);
+            border-radius: 18px;
+        }
+
+        .empty {
+            color: var(--muted);
+            line-height: 1.8;
+            padding: 16px 0;
+        }
+
+        .analysis-grid {
+            display: grid;
+            gap: 18px;
+        }
+
+        .insight-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .insight-card {
+            background: rgba(255,255,255,0.035);
+            border: 1px solid rgba(122, 162, 255, 0.14);
+            border-radius: 18px;
+            padding: 16px;
+        }
+
+        .insight-card .k {
+            color: var(--muted);
+            font-size: 0.82rem;
+            margin-bottom: 8px;
+        }
+
+        .insight-card .v {
+            color: #f7fbff;
+            font-size: 1.1rem;
+            font-weight: 700;
+            line-height: 1.5;
+        }
+
+        .analysis-model-grid {
+            display: grid;
+            gap: 14px;
+        }
+
+        .analysis-model-card {
+            background: rgba(255,255,255,0.035);
+            border: 1px solid rgba(122, 162, 255, 0.14);
+            border-radius: 18px;
+            padding: 16px;
+        }
+
+        .analysis-model-card h3 {
+            font-size: 0.98rem;
+            margin-bottom: 10px;
+            color: #dff0ff;
+        }
+
+        .pill-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .pill {
+            padding: 7px 11px;
+            border-radius: 999px;
+            background: rgba(88, 214, 179, 0.1);
+            border: 1px solid rgba(88, 214, 179, 0.2);
+            color: #d9fff6;
+            font-size: 0.84rem;
+        }
+
+        .dist-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .dist-item {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(122, 162, 255, 0.12);
+            border-radius: 14px;
+            padding: 10px 12px;
+        }
+
+        .dist-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            color: #eef6ff;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+        }
+
+        .dist-bar {
+            height: 8px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .dist-bar > span {
+            display: block;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #58d6b3, #6aa6ff);
+        }
+
+        .special-card {
+            background: linear-gradient(135deg, rgba(106, 166, 255, 0.1), rgba(88, 214, 179, 0.08));
+            border: 1px solid rgba(106, 166, 255, 0.18);
+            border-radius: 20px;
+            padding: 18px;
+        }
+
+        .special-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .special-card-head h3 {
+            font-size: 1.02rem;
+            color: #eef6ff;
+        }
+
+        .special-badge {
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.12);
+            color: #d7f5ff;
+            font-size: 0.8rem;
+        }
+
+        .special-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .special-item {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(122, 162, 255, 0.12);
+            border-radius: 14px;
+            padding: 12px 14px;
+            line-height: 1.75;
+            color: #ebf5ff;
+        }
+
+        .special-table {
+            width: 100%;
+            border-collapse: collapse;
+            overflow: hidden;
+            border-radius: 16px;
+            border: 1px solid rgba(122, 162, 255, 0.14);
+            background: rgba(255,255,255,0.03);
+        }
+
+        .special-table th,
+        .special-table td {
+            padding: 12px 14px;
+            text-align: left;
+            vertical-align: top;
+            line-height: 1.7;
+            border-bottom: 1px solid rgba(122, 162, 255, 0.1);
+        }
+
+        .special-table th {
+            color: #d7ebff;
+            font-size: 0.85rem;
+            background: rgba(106, 166, 255, 0.08);
+        }
+
+        .special-table td {
+            color: #eef6ff;
+            font-size: 0.92rem;
+        }
+
+        .special-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .subsidy-list,
+        .action-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .subsidy-item,
+        .action-item {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(122, 162, 255, 0.12);
+            border-radius: 16px;
+            padding: 14px;
+        }
+
+        .subsidy-item-head,
+        .action-item-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+
+        .subsidy-name,
+        .action-name {
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: #f4fbff;
+        }
+
+        .subsidy-amount,
+        .action-priority {
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            border: 1px solid rgba(255,255,255,0.12);
+        }
+
+        .subsidy-amount {
+            color: #ffeaa6;
+            background: rgba(255, 215, 108, 0.12);
+        }
+
+        .action-priority {
+            color: #d4fff4;
+            background: rgba(88, 214, 179, 0.12);
+        }
+
+        .special-meta {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 8px 0 10px;
+        }
+
+        .special-meta span {
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(122, 162, 255, 0.12);
+            color: #cfe2ff;
+            font-size: 0.8rem;
+        }
+
+        .special-desc {
+            color: #dbe8fb;
+            line-height: 1.75;
+        }
+
+        .special-points {
+            margin-top: 10px;
+            display: grid;
+            gap: 8px;
+        }
+
+        .special-point {
+            padding-left: 14px;
+            position: relative;
+            color: #ebf5ff;
+            line-height: 1.7;
+        }
+
+        .special-point::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            position: absolute;
+            left: 0;
+            top: 11px;
+        }
+
+        .source-link {
+            color: #9ed5ff;
+            text-decoration: none;
+        }
+
+        .source-link:hover { text-decoration: underline; }
+
+        .footer-note {
+            margin-top: 18px;
+            color: var(--muted);
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        @media (max-width: 1480px) {
+            .layout {
+                grid-template-columns: minmax(280px, 320px) minmax(0, 1.55fr) minmax(320px, 380px);
+            }
+
+            .answer-markdown {
+                max-width: 80ch;
+            }
+        }
+
+        @media (max-width: 1280px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            .layout > aside:first-child,
+            .layout > aside:last-child {
+                position: static;
+                max-height: none;
+                overflow: visible;
+                padding-right: 0;
+            }
+
+            .overview {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 900px) {
+            .insight-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .btn-row {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 720px) {
+            .shell { padding: 14px; }
+            .overview { grid-template-columns: 1fr; }
+            .control-row { grid-template-columns: 1fr; }
+            .hero { flex-direction: column; align-items: flex-start; }
+            .hero h1 { font-size: 1.88rem; }
+            .summary-strip,
+            .answer-board,
+            .panel-body { padding-left: 16px; padding-right: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="shell">
+        <section class="hero">
+            <div>
+                <div class="badge">● Expert Hybrid Retrieval · Knowledge Graph Grounded</div>
+                <h1>河北省农业政策智能分析工作台</h1>
+                <p>
+                    面向课程答辩与专家演示的知识图谱系统：不仅能检索政策，还能识别问题意图、抽取时间/机构/主题条件，
+                    输出带证据链、可信度、图谱关系和趋势分析的结构化结论。
+                </p>
+            </div>
+            <div class="badge" id="aiBadge">AI 状态加载中...</div>
+        </section>
+
+        <section class="overview">
+            <div class="metric"><div class="label">政策文件</div><div class="value" id="policyCount">-</div></div>
+            <div class="metric"><div class="label">知识节点</div><div class="value" id="nodeCount">-</div></div>
+            <div class="metric"><div class="label">图谱关系</div><div class="value" id="relationCount">-</div></div>
+            <div class="metric"><div class="label">趋势样本</div><div class="value" id="trendTotal">-</div></div>
+        </section>
+
+        <section class="layout">
+            <aside class="panel control-sidebar">
+                <div class="panel-head"><h2>查询控制台</h2><span class="mini-tag">问题理解 + 混合检索</span></div>
+                <div class="panel-body">
+                    <div class="control-group">
+                        <label for="questionInput">研究问题</label>
+                        <textarea id="questionInput" placeholder="例如：分析 2023—2025 年河北省粮食安全与大豆玉米带状复合种植政策导向"></textarea>
+            </div>
+                    <div class="control-row">
+                        <div class="control-group">
+                            <label for="startYear">开始年份</label>
+                            <input id="startYear" type="number" placeholder="2023">
+            </div>
+                        <div class="control-group">
+                            <label for="endYear">结束年份</label>
+                            <input id="endYear" type="number" placeholder="2025">
+            </div>
+            </div>
+                    <div class="control-group">
+                        <label for="trendTopic">趋势主题</label>
+                        <input id="trendTopic" type="text" placeholder="如：粮食安全 / 补贴 / 数字农业">
+        </div>
+                    <div class="btn-row">
+                        <button class="btn btn-primary" id="askButton">启动专家分析</button>
+                        <button class="btn btn-secondary" id="trendButton">刷新趋势面板</button>
+                    </div>
+                    <div class="chips" id="exampleChips">
+                        <button class="chip" data-question="分析近五年河北省农业政策导向">近五年政策导向</button>
+                        <button class="chip" data-question="河北省农业农村厅发布了哪些补贴政策？">机构 + 补贴</button>
+                        <button class="chip" data-question="大豆玉米带状复合种植相关政策有哪些？">主题政策检索</button>
+                        <button class="chip" data-question="比较 2024 年和 2025 年粮食安全政策差异">年度对比</button>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="workspace-stack">
+                <section class="panel">
+                    <div class="panel-head"><h2>专家结论面板</h2><span class="mini-tag" id="modeTag">等待分析</span></div>
+                    <div class="panel-body analysis-grid">
+                        <div class="summary-strip" id="summaryStrip">
+                            系统已升级为专家级分析模式。请输入一个政策问题，系统会输出结构化结论、证据链、时间线与知识图谱关系。
+                    </div>
+                        <div class="status-line" id="statusLine">
+                            <span class="mini-tag">可信度：-</span>
+                            <span class="mini-tag">意图识别：-</span>
+                            <span class="mini-tag">证据条数：-</span>
+                        </div>
+                        <div class="answer-board">
+                            <div class="answer-markdown" id="answerBoard">
+                                <div class="empty">分析结果将在这里展示。</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-head"><h2>分析建模面板</h2><span class="mini-tag">Intent · Role · Dimensions</span></div>
+                    <div class="panel-body analysis-model-grid">
+                        <div class="insight-grid" id="insightGrid">
+                            <div class="insight-card"><div class="k">问题类型</div><div class="v">-</div></div>
+                            <div class="insight-card"><div class="k">用户角色</div><div class="v">-</div></div>
+                            <div class="insight-card"><div class="k">主导政策类型</div><div class="v">-</div></div>
+                            <div class="insight-card"><div class="k">重点覆盖对象</div><div class="v">-</div></div>
+                    </div>
+                        <div class="analysis-model-card">
+                            <h3>分析维度</h3>
+                            <div class="pill-row" id="dimensionPills"><span class="pill">等待分析</span></div>
+                </div>
+                        <div class="analysis-model-card">
+                            <h3>政策类型分布</h3>
+                            <div class="dist-list" id="policyTypeList"><div class="empty">暂无数据。</div></div>
+                        </div>
+                        <div class="analysis-model-card">
+                            <h3>覆盖对象分布</h3>
+                            <div class="dist-list" id="targetGroupList"><div class="empty">暂无数据。</div></div>
+                        </div>
+                        <div class="analysis-model-card">
+                            <h3>政策动作分布</h3>
+                            <div class="dist-list" id="actionTypeList"><div class="empty">暂无数据。</div></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-head"><h2>专项分析卡</h2><span class="mini-tag">Specialized Template</span></div>
+                    <div class="panel-body">
+                        <div id="specialAnalysisCard" class="special-card">
+                            <div class="special-card-head">
+                                <h3>等待专项分析</h3>
+                                <span class="special-badge">general</span>
+                    </div>
+                            <div class="special-list">
+                                <div class="empty">当问题被识别为对比分析、补贴分析或建议输出时，这里会展示专用分析结果。</div>
+                </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-head"><h2>趋势分析</h2><span class="mini-tag">时间线 + 类别热点</span></div>
+                    <div class="panel-body">
+                        <div id="timelineChart" class="chart"></div>
+                        <div id="categoryChart" class="chart" style="margin-top:14px;"></div>
+                </div>
+                </section>
+            </main>
+
+            <aside class="workspace-stack evidence-sidebar">
+                <section class="panel">
+                    <div class="panel-head"><h2>代表性证据</h2><span class="mini-tag">Evidence Grounding</span></div>
+                    <div class="panel-body">
+                        <div class="evidence-list" id="evidenceList">
+                            <div class="empty">暂无代表性证据。</div>
+            </div>
+        </div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-head"><h2>知识图谱视图</h2><span class="mini-tag">多跳关联摘要</span></div>
+                    <div class="panel-body">
+                        <div id="graphChart" class="chart"></div>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-head"><h2>来源与推荐追问</h2><span class="mini-tag">可继续深挖</span></div>
+                    <div class="panel-body">
+                        <div class="source-list" id="sourceList"><div class="empty">暂无来源。</div></div>
+                        <div style="height:12px"></div>
+                        <div class="followup-list" id="followupList"><div class="empty">暂无推荐问题。</div></div>
+                    </div>
+                </section>
+            </aside>
+        </section>
+
+        <div class="footer-note">Knowledge Graph · Hybrid Retrieval · Evidence-backed Answering · Trend Analytics</div>
+    </div>
+
+    <script>
+        let timelineChart = null;
+        let categoryChart = null;
+        let graphChart = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            bindEvents();
+            loadStatistics();
+            loadAIStatus();
+            loadTrendPanel();
+        });
+
+        function bindEvents() {
+            document.getElementById('askButton').addEventListener('click', askQuestion);
+            document.getElementById('trendButton').addEventListener('click', loadTrendPanel);
+            document.getElementById('questionInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    askQuestion();
+                }
+            });
+            document.querySelectorAll('.chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    const q = chip.dataset.question;
+                    document.getElementById('questionInput').value = q;
+                    askQuestion();
+                });
+            });
+        }
+
+        function initCharts() {
+            timelineChart = echarts.init(document.getElementById('timelineChart'));
+            categoryChart = echarts.init(document.getElementById('categoryChart'));
+            graphChart = echarts.init(document.getElementById('graphChart'));
+
+            const baseTitleStyle = { color: '#d8e6ff', fontSize: 14, fontWeight: 600 };
+            timelineChart.setOption({
+                title: { text: '政策发布时间线', left: 12, top: 8, textStyle: baseTitleStyle },
+                tooltip: { trigger: 'axis' },
+                grid: { left: 46, right: 24, top: 52, bottom: 38 },
+                xAxis: { type: 'category', data: [], axisLine: { lineStyle: { color: '#47617f' } }, axisLabel: { color: '#b3c7e7' } },
+                yAxis: { type: 'value', axisLine: { lineStyle: { color: '#47617f' } }, splitLine: { lineStyle: { color: 'rgba(122,162,255,0.12)' } }, axisLabel: { color: '#b3c7e7' } },
+                series: [{ type: 'line', data: [], smooth: true, symbolSize: 10, lineStyle: { width: 3, color: '#58d6b3' }, itemStyle: { color: '#58d6b3' }, areaStyle: { color: 'rgba(88,214,179,0.16)' } }]
+            });
+
+            categoryChart.setOption({
+                title: { text: '政策类别热点', left: 12, top: 8, textStyle: baseTitleStyle },
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                grid: { left: 88, right: 22, top: 52, bottom: 28 },
+                xAxis: { type: 'value', axisLabel: { color: '#b3c7e7' }, splitLine: { lineStyle: { color: 'rgba(122,162,255,0.12)' } } },
+                yAxis: { type: 'category', data: [], axisLabel: { color: '#dbe8fb' } },
+                series: [{ type: 'bar', data: [], barWidth: 18, itemStyle: { color: '#6aa6ff', borderRadius: [0, 8, 8, 0] } }]
+            });
+
+            graphChart.setOption({
+                title: { text: '证据关联图谱', left: 12, top: 8, textStyle: baseTitleStyle },
+                tooltip: {
+                    formatter: (params) => params.dataType === 'edge'
+                        ? `${params.data.source} → ${params.data.target}<br/>关系：${params.data.relation || '关联'}`
+                        : `${params.data.name}<br/>类别：${params.data.category || '节点'}`
+                },
+                series: [{
+                    type: 'graph',
+                    layout: 'force',
+                    roam: true,
+                    label: { show: true, color: '#eef6ff', fontSize: 11 },
+                    force: { repulsion: 380, edgeLength: 140, gravity: 0.05 },
+                    lineStyle: { color: 'source', curveness: 0.14 },
+                    edgeLabel: { show: true, formatter: p => p.data.relation || '', color: '#9db2d6', fontSize: 10 },
+                    data: [],
+                    links: []
+                }]
+            });
+
+            window.addEventListener('resize', () => {
+                timelineChart.resize();
+                categoryChart.resize();
+                graphChart.resize();
+            });
+        }
+
+        async function loadStatistics() {
+            try {
+                const response = await fetch('/api/statistics');
+                const data = await response.json();
+                if (!data.success) return;
+                const overview = data.overview || {};
+                document.getElementById('policyCount').textContent = overview.policy_count ?? '-';
+                document.getElementById('nodeCount').textContent = overview.node_count ?? '-';
+                document.getElementById('relationCount').textContent = overview.relation_count ?? '-';
+            } catch (error) {
+                console.error('加载统计信息失败', error);
+            }
+        }
+
+        async function loadAIStatus() {
+            try {
+                const response = await fetch('/api/ai/status');
+                const data = await response.json();
+                const badge = document.getElementById('aiBadge');
+                if (data.deepseek_available) {
+                    badge.textContent = `AI 已启用 · ${data.model || 'deepseek'}`;
+                    badge.style.background = 'rgba(88, 214, 179, 0.12)';
+                    badge.style.borderColor = 'rgba(88, 214, 179, 0.24)';
+                    badge.style.color = '#c8fff1';
+                } else {
+                    badge.textContent = 'AI 未配置 · 当前使用纯知识图谱专家模式';
+                    badge.style.background = 'rgba(255, 215, 108, 0.12)';
+                    badge.style.borderColor = 'rgba(255, 215, 108, 0.24)';
+                    badge.style.color = '#ffeaa6';
+                }
+            } catch (error) {
+                console.error('AI 状态加载失败', error);
+            }
+        }
+
+        async function askQuestion() {
+            const question = document.getElementById('questionInput').value.trim();
+            if (!question) return;
+
+            const askButton = document.getElementById('askButton');
+            askButton.disabled = true;
+            askButton.textContent = '分析中...';
+            document.getElementById('modeTag').textContent = '正在执行混合检索';
+            document.getElementById('summaryStrip').textContent = '系统正在解析问题槽位、检索知识图谱和政策正文，请稍候。';
+
+            try {
+                const response = await fetch('/api/question', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question })
+                });
+                const data = await response.json();
+                if (!data.success) {
+                    renderError(data.error || '未知错误');
+                    return;
+                }
+                renderAnalysis(data);
+            } catch (error) {
+                renderError('网络请求失败，请检查服务是否启动。');
+                console.error(error);
+            } finally {
+                askButton.disabled = false;
+                askButton.textContent = '启动专家分析';
+            }
+        }
+
+        async function loadTrendPanel() {
+            const startYear = document.getElementById('startYear').value.trim();
+            const endYear = document.getElementById('endYear').value.trim();
+            const topic = document.getElementById('trendTopic').value.trim();
+            const params = new URLSearchParams();
+            if (startYear) params.set('start_year', startYear);
+            if (endYear) params.set('end_year', endYear);
+            if (topic) params.set('topic', topic);
+
+            try {
+                const response = await fetch(`/api/analysis/trends?${params.toString()}`);
+                const data = await response.json();
+                if (!data.success) return;
+                document.getElementById('trendTotal').textContent = data.total ?? '-';
+                renderTrendCharts(data.timeline || [], data.categories || []);
+            } catch (error) {
+                console.error('趋势面板加载失败', error);
+            }
+        }
+
+        function renderAnalysis(data) {
+            document.getElementById('modeTag').textContent = data.analysis_mode || 'expert_hybrid_retrieval';
+            document.getElementById('summaryStrip').textContent = data.summary || '已完成分析。';
+            document.getElementById('answerBoard').innerHTML = marked.parse(data.answer || '');
+
+            const confidence = typeof data.confidence === 'number' ? `${Math.round(data.confidence * 100)}%` : '-';
+            const intent = data.intent || '-';
+            const evidenceCount = Array.isArray(data.evidence) ? data.evidence.length : 0;
+            document.getElementById('statusLine').innerHTML = `
+                <span class="mini-tag">可信度：${confidence}</span>
+                <span class="mini-tag">意图识别：${escapeHtml(intent)}</span>
+                <span class="mini-tag">证据条数：${evidenceCount}</span>
+                <span class="mini-tag">AI增强：${data.ai_enhanced ? '是' : '否'}</span>
+            `;
+
+            renderAnalysisModel(data);
+            renderSpecialAnalysis(data.special_analysis || {});
+            renderEvidence(data.evidence || []);
+            renderSources(data.sources || []);
+            renderFollowups(data.recommendations || []);
+            renderGraph(data.graph || { nodes: [], edges: [] });
+            renderTimeline(data.timeline || []);
+        }
+
+        function renderSpecialAnalysis(special) {
+            const container = document.getElementById('specialAnalysisCard');
+            const title = special.title || '专项分析';
+            const type = special.type || 'general';
+            const items = special.items || [];
+            const columns = special.columns || [];
+            const rows = special.rows || [];
+            const actions = special.actions || [];
+            const subsidies = special.subsidies || [];
+            const typeMap = {
+                comparison: '对比表',
+                subsidy: '补贴清单',
+                recommendation: '建议动作',
+                general: '通用模板'
+            };
+
+            if (type === 'comparison' && rows.length) {
+                container.innerHTML = `
+                    <div class="special-card-head">
+                        <h3>${escapeHtml(title)}</h3>
+                        <span class="special-badge">${escapeHtml(typeMap[type])}</span>
+                    </div>
+                    ${renderComparisonTable(columns, rows)}
+                `;
+                return;
+            }
+
+            if (type === 'subsidy' && subsidies.length) {
+                container.innerHTML = `
+                    <div class="special-card-head">
+                        <h3>${escapeHtml(title)}</h3>
+                        <span class="special-badge">${escapeHtml(typeMap[type])}</span>
+                    </div>
+                    ${renderSubsidyList(subsidies)}
+                `;
+                return;
+            }
+
+            if (type === 'recommendation' && actions.length) {
+                container.innerHTML = `
+                    <div class="special-card-head">
+                        <h3>${escapeHtml(title)}</h3>
+                        <span class="special-badge">${escapeHtml(typeMap[type])}</span>
+                    </div>
+                    ${renderActionList(actions)}
+                `;
+                return;
+            }
+
+            if (!items.length) {
+                container.innerHTML = `
+                    <div class="special-card-head">
+                        <h3>${escapeHtml(title)}</h3>
+                        <span class="special-badge">${escapeHtml(typeMap[type] || type)}</span>
+                    </div>
+                    <div class="special-list">
+                        <div class="empty">当前问题暂无专项分析结果。</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="special-card-head">
+                    <h3>${escapeHtml(title)}</h3>
+                    <span class="special-badge">${escapeHtml(typeMap[type] || type)}</span>
+                </div>
+                <div class="special-list">
+                    ${items.map(item => `<div class="special-item">${escapeHtml(item)}</div>`).join('')}
+                </div>
+            `;
+        }
+
+        function renderComparisonTable(columns, rows) {
+            const headers = columns.length ? columns : ['比较维度', '主要内容', '结论'];
+            return `
+                <table class="special-table">
+                    <thead>
+                        <tr>
+                            ${headers.map(col => `<th>${escapeHtml(col)}</th>`).join('')}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows.map(row => `
+                            <tr>
+                                ${headers.map((_, index) => `<td>${escapeHtml((row[index] ?? row[String(index)] ?? '-').toString())}</td>`).join('')}
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function renderSubsidyList(subsidies) {
+            return `
+                <div class="subsidy-list">
+                    ${subsidies.map(item => `
+                        <article class="subsidy-item">
+                            <div class="subsidy-item-head">
+                                <div class="subsidy-name">${escapeHtml(item.name || '未命名补贴')}</div>
+                                <div class="subsidy-amount">${escapeHtml(item.amount || '金额待明确')}</div>
+                            </div>
+                            <div class="special-meta">
+                                ${item.department ? `<span>${escapeHtml(item.department)}</span>` : ''}
+                                ${item.target ? `<span>${escapeHtml(item.target)}</span>` : ''}
+                                ${item.period ? `<span>${escapeHtml(item.period)}</span>` : ''}
+                            </div>
+                            <div class="special-desc">${escapeHtml(item.desc || item.description || '暂无说明')}</div>
+                            ${(item.conditions || []).length ? `
+                                <div class="special-points">
+                                    ${(item.conditions || []).map(point => `<div class="special-point">${escapeHtml(point)}</div>`).join('')}
+                                </div>
+                            ` : ''}
+                        </article>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function renderActionList(actions) {
+            return `
+                <div class="action-list">
+                    ${actions.map(item => `
+                        <article class="action-item">
+                            <div class="action-item-head">
+                                <div class="action-name">${escapeHtml(item.name || '建议动作')}</div>
+                                <div class="action-priority">${escapeHtml(item.priority || '建议关注')}</div>
+                            </div>
+                            <div class="special-desc">${escapeHtml(item.desc || item.description || '暂无说明')}</div>
+                            <div class="special-meta">
+                                ${item.actor ? `<span>执行主体：${escapeHtml(item.actor)}</span>` : ''}
+                                ${item.timeframe ? `<span>时间建议：${escapeHtml(item.timeframe)}</span>` : ''}
+                            </div>
+                            ${(item.steps || []).length ? `
+                                <div class="special-points">
+                                    ${(item.steps || []).map(point => `<div class="special-point">${escapeHtml(point)}</div>`).join('')}
+                                </div>
+                            ` : ''}
+                        </article>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function renderAnalysisModel(data) {
+            const analytics = data.analytics || {};
+            const topPolicyType = (analytics.policy_type_distribution || [])[0]?.name || '-';
+            const topTargetGroup = (analytics.target_group_distribution || [])[0]?.name || '-';
+            const roleMap = {
+                farmer: '农户/种植养殖主体',
+                cooperative: '合作社/家庭农场',
+                enterprise: '企业/经营主体',
+                government: '基层政府/主管部门',
+                general: '普通咨询者'
+            };
+            document.getElementById('insightGrid').innerHTML = `
+                <div class="insight-card"><div class="k">问题类型</div><div class="v">${escapeHtml(data.intent || '-')}</div></div>
+                <div class="insight-card"><div class="k">用户角色</div><div class="v">${escapeHtml(roleMap[data.user_role] || data.user_role || '-')}</div></div>
+                <div class="insight-card"><div class="k">主导政策类型</div><div class="v">${escapeHtml(topPolicyType)}</div></div>
+                <div class="insight-card"><div class="k">重点覆盖对象</div><div class="v">${escapeHtml(topTargetGroup)}</div></div>
+            `;
+
+            const dims = data.analysis_dimensions || [];
+            document.getElementById('dimensionPills').innerHTML = dims.length
+                ? dims.map(item => `<span class="pill">${escapeHtml(item)}</span>`).join('')
+                : '<span class="pill">暂无维度</span>';
+
+            renderDistributionList('policyTypeList', analytics.policy_type_distribution || []);
+            renderDistributionList('targetGroupList', analytics.target_group_distribution || []);
+            renderDistributionList('actionTypeList', analytics.action_type_distribution || []);
+        }
+
+        function renderDistributionList(id, items) {
+            const container = document.getElementById(id);
+            if (!items.length) {
+                container.innerHTML = '<div class="empty">暂无数据。</div>';
+                return;
+            }
+            const max = Math.max(...items.map(item => Number(item.count || 0)), 1);
+            container.innerHTML = items.slice(0, 6).map(item => {
+                const count = Number(item.count || 0);
+                const width = Math.max(8, Math.round((count / max) * 100));
+                return `
+                    <div class="dist-item">
+                        <div class="dist-meta"><span>${escapeHtml(item.name || '未识别')}</span><strong>${count}</strong></div>
+                        <div class="dist-bar"><span style="width:${width}%"></span></div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderEvidence(evidence) {
+            const container = document.getElementById('evidenceList');
+            if (!evidence.length) {
+                container.innerHTML = '<div class="empty">暂无代表性证据。</div>';
+                return;
+            }
+            container.innerHTML = evidence.map((card, index) => `
+                <article class="evidence-card">
+                    <h4>${index + 1}. ${escapeHtml(card.policy_name || '未知政策')}</h4>
+                    <div class="meta-line">
+                        <span>${escapeHtml(card.publish_date || '发布时间待补全')}</span>
+                        <span>${escapeHtml(card.category || '未分类')}</span>
+                        <span>匹配分 ${Number(card.score || 0).toFixed(2)}</span>
+                    </div>
+                    <div class="reason-item" style="margin-top:10px; border-color: rgba(88, 214, 179, 0.18); background: rgba(88, 214, 179, 0.06);">
+                        <strong style="display:block; margin-bottom:6px; color:#e8fff8;">证据作用</strong>
+                        <div>${escapeHtml(card.summary || '该政策可作为当前问题的重要支撑证据。')}</div>
+                    </div>
+                    ${(card.snippets || []).length ? `
+                        <div class="snippet-list" style="margin-top:10px;">
+                            ${(card.snippets || []).map(snippet => `
+                                <div class="snippet-item">
+                                    <div style="font-size:0.82rem; color:#9fd8ff; margin-bottom:6px;">关键摘录</div>
+                                    <div class="quote">${escapeHtml(snippet.quote || '')}</div>
+                                    <div class="quote-reason">${escapeHtml(snippet.reason || '')}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                    ${(card.highlights || []).length ? `
+                        <div class="reason-list" style="margin-top:10px;">
+                            ${(card.highlights || []).map(reason => `<div class="reason-item">${escapeHtml(reason)}</div>`).join('')}
+                        </div>
+                    ` : ''}
+                    ${card.url ? `<div class="reason-item" style="margin-top:10px;"><a class="source-link" href="${escapeAttribute(card.url)}" target="_blank">查看政策原文</a></div>` : ''}
+                </article>
+            `).join('');
+        }
+
+        function renderSources(sources) {
+            const container = document.getElementById('sourceList');
+            if (!sources.length) {
+                container.innerHTML = '<div class="empty">暂无来源。</div>';
+                return;
+            }
+            container.innerHTML = sources.map(source => `
+                <div class="source-item">
+                    <div><strong>${escapeHtml(source.name || '未知政策')}</strong></div>
+                    <div class="meta-line"><span>${escapeHtml(source.date || '未知时间')}</span><span>${escapeHtml(source.category || '未分类')}</span>${source.org ? `<span>${escapeHtml(source.org)}</span>` : ''}</div>
+                    ${source.url ? `<a class="source-link" href="${escapeAttribute(source.url)}" target="_blank">查看原文来源</a>` : '<span class="quote-reason">暂无外链</span>'}
+                </div>
+            `).join('');
+        }
+
+        function renderFollowups(items) {
+            const container = document.getElementById('followupList');
+            if (!items.length) {
+                container.innerHTML = '<div class="empty">暂无推荐问题。</div>';
+                return;
+            }
+            container.innerHTML = items.map(item => `<button class="followup-item chip" style="text-align:left; width:100%;" data-followup="${escapeAttribute(item)}">${escapeHtml(item)}</button>`).join('');
+            container.querySelectorAll('[data-followup]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                    document.getElementById('questionInput').value = btn.dataset.followup;
+                    askQuestion();
+            });
+        });
+        }
+
+        function renderTimeline(timeline) {
+            if (!timeline.length) return;
+            timelineChart.setOption({
+                xAxis: { data: timeline.map(item => item.year) },
+                series: [{ data: timeline.map(item => item.count) }]
+            });
+        }
+
+        function renderTrendCharts(timeline, categories) {
+            timelineChart.setOption({
+                xAxis: { data: timeline.map(item => item.year) },
+                series: [{ data: timeline.map(item => item.count) }]
+            });
+            categoryChart.setOption({
+                yAxis: { data: categories.map(item => item.name).reverse() },
+                series: [{ data: categories.map(item => item.count).reverse() }]
+            });
+        }
+
+        function renderGraph(graph) {
+            const nodes = (graph.nodes || []).map(node => ({
+                id: node.id,
+                name: node.name,
+                category: node.category || '节点',
+                symbolSize: node.category === '政策文件' ? 48 : 28,
+                itemStyle: {
+                    color: node.category === '政策文件' ? '#58d6b3' : '#6aa6ff',
+                    borderColor: node.category === '政策文件' ? '#c8fff1' : '#d9e7ff',
+                    borderWidth: 1.5,
+                }
+            }));
+            const edges = (graph.edges || []).map(edge => ({
+                source: edge.source,
+                target: edge.target,
+                relation: edge.relation
+            }));
+            graphChart.setOption({
+                series: [{ data: nodes, links: edges }]
+            });
+        }
+
+        function renderError(message) {
+            document.getElementById('summaryStrip').textContent = message;
+            document.getElementById('answerBoard').innerHTML = `<div class="empty">${escapeHtml(message)}</div>`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text ?? '';
+            return div.innerHTML;
+        }
+
+        function escapeAttribute(text) {
+            return String(text ?? '').replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>

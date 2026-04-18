@@ -1,0 +1,29 @@
+# 文档解析
+PyPDF2==3.0.1
+pdfplumber==0.10.3
+python-docx==1.1.0
+
+# 爬虫
+beautifulsoup4==4.12.3
+lxml==5.1.0
+
+# NLP处理（只保留 jieba，去掉 PaddlePaddle 大依赖）
+jieba==0.42.1
+
+# 知识图谱
+neo4j==5.15.0
+
+# Web框架
+flask==3.0.0
+flask-cors==4.0.0
+
+# 数据处理
+pandas==2.1.4
+numpy==1.26.2
+openpyxl==3.1.2
+
+# 工具库
+tqdm==4.66.1
+requests==2.31.0
+python-dotenv==1.0.0
+

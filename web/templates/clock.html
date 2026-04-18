@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>时间流动</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Noto+Serif+SC:wght@300;400&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --accent: #7c6af7;
+      --accent2: #e05b8e;
+      --accent3: #4cc9f0;
+      --text: #e8e6f0;
+      --muted: #5a5870;
+      --glow: rgba(124, 106, 247, 0.35);
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      overflow: hidden;
+    }
+
+    /* ── 星粒背景 ── */
+    #stars {
+      position: fixed; inset: 0; z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── 中央卡片 ── */
+    .stage {
+      position: relative; z-index: 10;
+      width: 100vw; height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 0;
+    }
+
+    /* ── 主时钟环 ── */
+    .ring-wrap {
+      position: relative;
+      width: 340px; height: 340px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .ring-svg {
+      position: absolute; inset: 0;
+      animation: spin-slow 60s linear infinite;
+    }
+
+    .ring-svg2 {
+      position: absolute; inset: 12px;
+      animation: spin-slow 30s linear infinite reverse;
+    }
+
+    @keyframes spin-slow { to { transform: rotate(360deg); } }
+
+    /* ── 数字时间 ── */
+    .time-display {
+      text-align: center;
+      position: relative;
+    }
+
+    .hms {
+      font-size: clamp(52px, 7vw, 72px);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #fff;
+      text-shadow:
+        0 0 20px var(--glow),
+        0 0 60px rgba(124,106,247,0.2);
+      line-height: 1;
+    }
+
+    .hms span.sep {
+      animation: blink 1s step-end infinite;
+      color: var(--accent);
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .ms {
+      font-size: 20px;
+      color: var(--accent);
+      letter-spacing: 0.15em;
+      margin-top: 6px;
+      opacity: 0.75;
+    }
+
+    /* ── 日期行 ── */
+    .date-row {
+      margin-top: 28px;
+      display: flex; align-items: center; gap: 18px;
+    }
+
+    .date-chip {
+      background: var(--surface);
+      border: 1px solid rgba(124,106,247,0.3);
+      border-radius: 999px;
+      padding: 6px 20px;
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+    }
+
+    .weekday {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 14px;
+      color: var(--accent2);
+      opacity: 0.85;
+    }
+
+    /* ── 进度条（年份进度）── */
+    .progress-block {
+      margin-top: 32px;
+      width: 320px;
+    }
+
+    .progress-label {
+      display: flex; justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .progress-label .pct {
+      color: var(--accent3);
+      font-weight: 700;
+    }
+
+    .bar-track {
+      width: 100%; height: 4px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+      background-size: 200% 100%;
+      animation: shimmer 3s linear infinite;
+      transition: width 1s linear;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* ── 流动粒子（canvas叠层）── */
+    #particles {
+      position: fixed; inset: 0; z-index: 5;
+      pointer-events: none;
+    }
+
+    /* ── 时区副钟 ── */
+    .zones {
+      margin-top: 36px;
+      display: flex; gap: 24px;
+    }
+
+    .zone-card {
+      background: var(--surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 14px;
+      padding: 12px 18px;
+      text-align: center;
+      min-width: 90px;
+      backdrop-filter: blur(8px);
+      transition: border-color .3s;
+    }
+
+    .zone-card:hover { border-color: rgba(124,106,247,0.5); }
+
+    .zone-name {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .zone-time {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* ── 脉冲圆 ── */
+    .pulse {
+      position: absolute;
+      width: 340px; height: 340px;
+      border-radius: 50%;
+      border: 1px solid rgba(124,106,247,0.15);
+      animation: pulse-ring 2.5s ease-out infinite;
+    }
+    .pulse:nth-child(2) { animation-delay: .8s; }
+    .pulse:nth-child(3) { animation-delay: 1.6s; }
+
+    @keyframes pulse-ring {
+      0%   { transform: scale(.85); opacity: .6; }
+      100% { transform: scale(1.4);  opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- 星空背景 -->
+<canvas id="stars"></canvas>
+<!-- 粒子流 -->
+<canvas id="particles"></canvas>
+
+<div class="stage">
+
+  <!-- 主环 -->
+  <div class="ring-wrap">
+    <!-- 脉冲 -->
+    <div class="pulse"></div>
+    <div class="pulse"></div>
+    <div class="pulse"></div>
+
+    <!-- 外旋环 -->
+    <svg class="ring-svg" viewBox="0 0 340 340" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="170" cy="170" r="162" stroke="url(#g1)" stroke-width="1.5" stroke-dasharray="6 14" />
+      <defs>
+        <linearGradient id="g1" x1="0" y1="0" x2="340" y2="340" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#7c6af7"/>
+          <stop offset="1" stop-color="#4cc9f0" stop-opacity="0.3"/>
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <!-- 内旋环 -->
+    <svg class="ring-svg2" viewBox="0 0 316 316" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="158" cy="158" r="150" stroke="url(#g2)" stroke-width="1" stroke-dasharray="3 20" />
+      <defs>
+        <linearGradient id="g2" x1="0" y1="0" x2="316" y2="316" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#e05b8e"/>
+          <stop offset="1" stop-color="#7c6af7" stop-opacity="0.2"/>
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <!-- 中央数字 -->
+    <div class="time-display">
+      <div class="hms" id="hms">00<span class="sep">:</span>00<span class="sep">:</span>00</div>
+      <div class="ms" id="ms">000</div>
+    </div>
+  </div>
+
+  <!-- 日期行 -->
+  <div class="date-row">
+    <div class="date-chip" id="dateChip">---- -- --</div>
+    <div class="weekday" id="weekday">---</div>
+  </div>
+
+  <!-- 年份进度 -->
+  <div class="progress-block">
+    <div class="progress-label">
+      <span>今年已过</span>
+      <span class="pct" id="pct">0.00%</span>
+    </div>
+    <div class="bar-track">
+      <div class="bar-fill" id="bar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- 时区副钟 -->
+  <div class="zones">
+    <div class="zone-card">
+      <div class="zone-name">北京</div>
+      <div class="zone-time" id="z-beijing">--:--</div>
+    </div>
+    <div class="zone-card">
+      <div class="zone-name">纽约</div>
+      <div class="zone-time" id="z-ny">--:--</div>
+    </div>
+    <div class="zone-card">
+      <div class="zone-name">伦敦</div>
+      <div class="zone-time" id="z-london">--:--</div>
+    </div>
+    <div class="zone-card">
+      <div class="zone-name">东京</div>
+      <div class="zone-time" id="z-tokyo">--:--</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── 星空 ──
+(function(){
+  const c = document.getElementById('stars');
+  const ctx = c.getContext('2d');
+  let stars = [];
+  function resize(){
+    c.width = innerWidth; c.height = innerHeight;
+    stars = Array.from({length:180}, () => ({
+      x: Math.random()*innerWidth,
+      y: Math.random()*innerHeight,
+      r: Math.random()*1.2+.2,
+      a: Math.random(),
+      speed: Math.random()*.008+.002
+    }));
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    stars.forEach(s=>{
+      s.a += s.speed;
+      if(s.a>1) s.a=0;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(200,195,255,${Math.sin(s.a*Math.PI)*0.7+0.1})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ── 流动粒子 ──
+(function(){
+  const c = document.getElementById('particles');
+  const ctx = c.getContext('2d');
+  const COLORS = ['#7c6af7','#e05b8e','#4cc9f0'];
+  let particles = [];
+  function resize(){ c.width=innerWidth; c.height=innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+  function spawn(){
+    particles.push({
+      x: Math.random()*innerWidth,
+      y: innerHeight + 10,
+      vy: -(Math.random()*1.2+0.4),
+      vx: (Math.random()-.5)*0.5,
+      r:  Math.random()*2+1,
+      color: COLORS[Math.floor(Math.random()*3)],
+      life: 1
+    });
+  }
+  let t=0;
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    t++;
+    if(t%4===0) spawn();
+    particles = particles.filter(p=>p.life>0);
+    particles.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy; p.life-=0.004;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle = p.color + Math.floor(p.life*200).toString(16).padStart(2,'0');
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ── 时钟 ──
+const WEEKS = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+
+function pad(n,l=2){ return String(n).padStart(l,'0'); }
+
+function zoneHHMM(tz){
+  return new Date().toLocaleTimeString('zh',{
+    hour:'2-digit', minute:'2-digit',
+    hour12:false, timeZone:tz
+  });
+}
+
+function yearProgress(){
+  const now = new Date();
+  const start = new Date(now.getFullYear(),0,1);
+  const end   = new Date(now.getFullYear()+1,0,1);
+  return (now-start)/(end-start);
+}
+
+function tick(){
+  const now = new Date();
+  const h = pad(now.getHours());
+  const m = pad(now.getMinutes());
+  const s = pad(now.getSeconds());
+  const ms = pad(now.getMilliseconds(),3);
+
+  document.getElementById('hms').innerHTML =
+    `${h}<span class="sep">:</span>${m}<span class="sep">:</span>${s}`;
+  document.getElementById('ms').textContent = ms;
+
+  const dateStr = `${now.getFullYear()} · ${pad(now.getMonth()+1)} · ${pad(now.getDate())}`;
+  document.getElementById('dateChip').textContent = dateStr;
+  document.getElementById('weekday').textContent = WEEKS[now.getDay()];
+
+  const pct = yearProgress();
+  const pctStr = (pct*100).toFixed(4)+'%';
+  document.getElementById('pct').textContent = pctStr;
+  document.getElementById('bar').style.width = (pct*100)+'%';
+
+  document.getElementById('z-beijing').textContent = zoneHHMM('Asia/Shanghai');
+  document.getElementById('z-ny').textContent      = zoneHHMM('America/New_York');
+  document.getElementById('z-london').textContent  = zoneHHMM('Europe/London');
+  document.getElementById('z-tokyo').textContent   = zoneHHMM('Asia/Tokyo');
+}
+
+tick();
+setInterval(tick, 50);
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
